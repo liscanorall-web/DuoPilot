@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 #include <algorithm>
+#include <chrono>
 struct Engine { llama_model *model; };
 extern "C" JNIEXPORT jlong JNICALL Java_com_duopilot_LocalInference_nativeOpen(JNIEnv* env,jclass,jstring path){
  const char* p=env->GetStringUTFChars(path,nullptr);
@@ -24,18 +25,21 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_duopilot_LocalInference_nativeGene
  auto* vocab=llama_model_get_vocab(e->model);
  std::vector<llama_token> tokens(2048);
  int n=llama_tokenize(vocab,prompt.data(),prompt.size(),tokens.data(),tokens.size(),false,true);
- if(n<=0||n>1800)return env->NewStringUTF("INSUFFICIENT");
- auto cp=llama_context_default_params();cp.n_ctx=2048;cp.n_batch=2048;cp.n_threads=4;cp.n_threads_batch=4;
+ if(n<=0||n>450)return env->NewStringUTF("INSUFFICIENT");
+ auto cp=llama_context_default_params();cp.n_ctx=512;cp.n_batch=512;cp.n_threads=4;cp.n_threads_batch=4;
  auto* ctx=llama_init_from_model(e->model,cp);if(!ctx)return nullptr;
  auto* sampler=llama_sampler_init_greedy();
  auto batch=llama_batch_get_one(tokens.data(),n);
  std::string result;
- for(int i=0;i<std::min(128,(int)maxTokens);i++){
- if(llama_decode(ctx,batch)!=0)break;
+ auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(45);
+ for(int i=0;i<std::min(32,(int)maxTokens);i++){
+ if(std::chrono::steady_clock::now()>deadline){result="Tiempo de procesamiento excedido";break;}
+ if(llama_decode(ctx,batch)!=0){result="Error de inferencia";break;}
  auto token=llama_sampler_sample(sampler,ctx,-1);
  if(llama_vocab_is_eog(vocab,token))break;
  char buf[512];int len=llama_token_to_piece(vocab,token,buf,sizeof(buf),0,true);
  if(len>0)result.append(buf,len);
+ if(result.find('\n')!=std::string::npos && result.find_first_not_of(" \r\n")!=std::string::npos)break;
  tokens[0]=token;batch=llama_batch_get_one(tokens.data(),1);
  }
  llama_sampler_free(sampler);llama_free(ctx);
