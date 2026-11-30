@@ -15,8 +15,10 @@ public class MainActivity extends Activity {
  status=new TextView(this); status.setText("15:00 — Prototipo"); status.setTextSize(24); l.addView(status);
  Button start=new Button(this); start.setText("Iniciar sesión"); l.addView(start);
  Button stop=new Button(this); stop.setText("Detener"); l.addView(stop);
- start.setOnClickListener(v->{if(timer!=null)timer.cancel();end=SystemClock.elapsedRealtime()+900000;timer=new CountDownTimer(900000,1000){public void onTick(long ms){status.setText(String.format(java.util.Locale.US,"%02d:%02d",ms/60000,(ms/1000)%60));}public void onFinish(){status.setText("Sesión finalizada");}}.start();});
- stop.setOnClickListener(v->{if(timer!=null)timer.cancel();status.setText("Sesión detenida");}); setContentView(l);
+ Button permissions=new Button(this); permissions.setText("Activar accesibilidad"); l.addView(permissions); permissions.setOnClickListener(v->startActivity(new android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+ Button read=new Button(this); read.setText("Ver texto detectado"); l.addView(read); read.setOnClickListener(v->new android.app.AlertDialog.Builder(this).setMessage(ExerciseReader.visibleText.isEmpty()?"Sin texto detectado":ExerciseReader.visibleText).setPositiveButton("Cerrar",null).show());
+ start.setOnClickListener(v->{if(timer!=null)timer.cancel();end=SystemClock.elapsedRealtime()+900000;ExerciseReader.sessionEnd=end;timer=new CountDownTimer(900000,1000){public void onTick(long ms){status.setText(String.format(java.util.Locale.US,"%02d:%02d",ms/60000,(ms/1000)%60));}public void onFinish(){ExerciseReader.sessionEnd=0;ExerciseReader.visibleText="";status.setText("Sesión finalizada");}}.start();android.content.Intent launch=getPackageManager().getLaunchIntentForPackage("com.duolingo");if(launch!=null)startActivity(launch);});
+ stop.setOnClickListener(v->{if(timer!=null)timer.cancel();ExerciseReader.sessionEnd=0;ExerciseReader.visibleText="";status.setText("Sesión detenida");}); setContentView(l);
  }
- protected void onDestroy(){if(timer!=null)timer.cancel();super.onDestroy();}
+ protected void onDestroy(){ExerciseReader.sessionEnd=0;ExerciseReader.visibleText="";if(timer!=null)timer.cancel();super.onDestroy();}
 }
