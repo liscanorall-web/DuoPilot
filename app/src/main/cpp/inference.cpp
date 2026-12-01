@@ -4,6 +4,9 @@
 #include <vector>
 #include <algorithm>
 #include <chrono>
+#include <android/log.h>
+static bool expired(void* p){return std::chrono::steady_clock::now() > *static_cast<std::chrono::steady_clock::time_point*>(p);}
+#define LOG(s) __android_log_print(ANDROID_LOG_INFO,"DuoPilot", "%s",s)
 struct Engine { llama_model *model; };
 extern "C" JNIEXPORT jlong JNICALL Java_com_duopilot_LocalInference_nativeOpen(JNIEnv* env,jclass,jstring path){
  const char* p=env->GetStringUTFChars(path,nullptr);
@@ -26,15 +29,17 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_duopilot_LocalInference_nativeGene
  std::vector<llama_token> tokens(2048);
  int n=llama_tokenize(vocab,prompt.data(),prompt.size(),tokens.data(),tokens.size(),false,true);
  if(n<=0||n>450)return env->NewStringUTF("INSUFFICIENT");
- auto cp=llama_context_default_params();cp.n_ctx=512;cp.n_batch=512;cp.n_threads=4;cp.n_threads_batch=4;
+ auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(45);
+ LOG("Creating context");
+ auto cp=llama_context_default_params();cp.abort_callback=expired;cp.abort_callback_data=&deadline;cp.n_ctx=512;cp.n_batch=512;cp.n_ubatch=32;cp.n_threads=4;cp.n_threads_batch=4;
  auto* ctx=llama_init_from_model(e->model,cp);if(!ctx)return nullptr;
  auto* sampler=llama_sampler_init_greedy();
  auto batch=llama_batch_get_one(tokens.data(),n);
  std::string result;
- auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(45);
+ LOG("Starting decode");
  for(int i=0;i<std::min(32,(int)maxTokens);i++){
  if(std::chrono::steady_clock::now()>deadline){result="Tiempo de procesamiento excedido";break;}
- if(llama_decode(ctx,batch)!=0){result="Error de inferencia";break;}
+ if(llama_decode(ctx,batch)!=0){result=expired(&deadline)?"Tiempo de procesamiento excedido":"Error de inferencia";break;}
  auto token=llama_sampler_sample(sampler,ctx,-1);
  if(llama_vocab_is_eog(vocab,token))break;
  char buf[512];int len=llama_token_to_piece(vocab,token,buf,sizeof(buf),0,true);
