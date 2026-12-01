@@ -23,7 +23,7 @@ extern "C" JNIEXPORT void JNICALL Java_com_duopilot_LocalInference_nativeClose(J
 extern "C" JNIEXPORT jstring JNICALL Java_com_duopilot_LocalInference_nativeGenerate(JNIEnv* env,jclass,jlong h,jstring input,jint maxTokens){
  auto* e=reinterpret_cast<Engine*>(h);if(!e)return nullptr;
  const char* s=env->GetStringUTFChars(input,nullptr);if(!s)return nullptr;
- std::string prompt="<|im_start|>system\nYou are a language tutor. Follow the requested target language. Translate the whole sentence, not individual options. Return only the complete answer, or INSUFFICIENT if incomplete.<|im_end|>\n<|im_start|>user\n"+std::string(s)+"<|im_end|>\n<|im_start|>assistant\n";
+ std::string prompt="<|im_start|>system\nEres un tutor multilingue. Traduce la frase completa al idioma de las opciones disponibles, salvo que se indique expresamente otro idioma. Si las opciones son espanolas, responde en espanol, nunca en ingles. Usa solo palabras del banco, respetando sus repeticiones. Ejemplo: Bonjour. Opciones: Hola, coche. Respuesta: Hola. Devuelve exclusivamente la traduccion completa, sin explicaciones, o INSUFFICIENT si faltan palabras.<|im_end|>\n<|im_start|>user\n"+std::string(s)+"<|im_end|>\n<|im_start|>assistant\n";
  env->ReleaseStringUTFChars(input,s);
  auto* vocab=llama_model_get_vocab(e->model);
  std::vector<llama_token> tokens(2048);
