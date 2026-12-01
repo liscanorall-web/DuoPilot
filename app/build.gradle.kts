@@ -1,4 +1,5 @@
 plugins { id("com.android.application") version "8.7.3" }
+dependencies { implementation("com.google.mlkit:translate:17.0.3") }
 android {
  ndkVersion = "27.2.12479018"
  externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" } }
