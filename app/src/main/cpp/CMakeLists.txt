@@ -1,6 +1,11 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(duopilot_inference)
 include(FetchContent)
+# Optimize native inference even when the APK uses the debug signing configuration.
+set(CMAKE_C_FLAGS_DEBUG "-O3 -g -DNDEBUG" CACHE STRING "" FORCE)
+set(CMAKE_CXX_FLAGS_DEBUG "-O3 -g -DNDEBUG" CACHE STRING "" FORCE)
+add_compile_options(-O3)
+
 set(LLAMA_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(LLAMA_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(LLAMA_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
