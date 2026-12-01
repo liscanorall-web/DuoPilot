@@ -18,13 +18,14 @@ public class MainActivity extends Activity {
  Button permissions=new Button(this); permissions.setText("Activar accesibilidad"); l.addView(permissions); permissions.setOnClickListener(v->startActivity(new android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)));
  Button read=new Button(this); read.setText("Ver texto detectado"); l.addView(read); read.setOnClickListener(v->new android.app.AlertDialog.Builder(this).setMessage(ExerciseReader.visibleText.isEmpty()?"Sin texto detectado":ExerciseReader.visibleText).setPositiveButton("Cerrar",null).show());
  Button importModel=new Button(this); importModel.setText("Importar modelo GGUF"); l.addView(importModel); importModel.setOnClickListener(v->{android.content.Intent pick=new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);pick.setType("*/*");pick.addCategory(android.content.Intent.CATEGORY_OPENABLE);startActivityForResult(pick,42);});
- Button translate=new Button(this); translate.setText("Traducir francés a español (ML Kit)"); l.addView(translate);
+ Button translate=new Button(this); translate.setText("Traducir ejercicio (ES ↔ FR)"); l.addView(translate);
  translate.setOnClickListener(v->{String raw=extractExercise(ExerciseReader.visibleText);
  if(raw.isEmpty()){Toast.makeText(this,"Primero captura un ejercicio",Toast.LENGTH_SHORT).show();return;}
  translate.setEnabled(false);translate.setText("Descargando idioma o traduciendo…");
- new Thread(()->{String result;try{result=OfflineTranslator.translate(getApplicationContext(),raw);}catch(Exception e){result="Error de traducción: "+e.getMessage();}
- final String output=result;runOnUiThread(()->{translate.setEnabled(true);translate.setText("Traducir francés a español (ML Kit)");
- if(!isDestroyed())new android.app.AlertDialog.Builder(this).setTitle("Traducción ML Kit").setMessage(output).setPositiveButton("Cerrar",null).show();});}).start();
+ final boolean spanishToFrench=OfflineTranslator.isSpanish(raw);
+ new Thread(()->{String result;try{result=OfflineTranslator.translate(getApplicationContext(),raw,spanishToFrench);}catch(Exception e){result="Error de traducción: "+e.getMessage();}
+ final String output=result;runOnUiThread(()->{translate.setEnabled(true);translate.setText("Traducir ejercicio (ES ↔ FR)");
+ if(!isDestroyed())new android.app.AlertDialog.Builder(this).setTitle(spanishToFrench?"Español → Francés":"Francés → Español").setMessage(output).setPositiveButton("Cerrar",null).show();});}).start();
  });
  Button solve=new Button(this); solve.setText("Estado del motor local"); l.addView(solve);
  solve.setText("Probar IA local");
