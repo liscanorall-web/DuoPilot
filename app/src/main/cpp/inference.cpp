@@ -23,7 +23,7 @@ extern "C" JNIEXPORT void JNICALL Java_com_duopilot_LocalInference_nativeClose(J
 extern "C" JNIEXPORT jstring JNICALL Java_com_duopilot_LocalInference_nativeGenerate(JNIEnv* env,jclass,jlong h,jstring input,jint maxTokens){
  auto* e=reinterpret_cast<Engine*>(h);if(!e)return nullptr;
  const char* s=env->GetStringUTFChars(input,nullptr);if(!s)return nullptr;
- std::string prompt="<|im_start|>system\nSolve the language exercise. Return only the answer, or INSUFFICIENT if incomplete.<|im_end|>\n<|im_start|>user\n"+std::string(s)+"<|im_end|>\n<|im_start|>assistant\n";
+ std::string prompt="<|im_start|>system\nYou are a language tutor. Follow the requested target language. Translate the whole sentence, not individual options. Return only the complete answer, or INSUFFICIENT if incomplete.<|im_end|>\n<|im_start|>user\n"+std::string(s)+"<|im_end|>\n<|im_start|>assistant\n";
  env->ReleaseStringUTFChars(input,s);
  auto* vocab=llama_model_get_vocab(e->model);
  std::vector<llama_token> tokens(2048);
@@ -37,14 +37,13 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_duopilot_LocalInference_nativeGene
  auto batch=llama_batch_get_one(tokens.data(),n);
  std::string result;
  LOG("Starting decode");
- for(int i=0;i<std::min(32,(int)maxTokens);i++){
+ for(int i=0;i<std::min(64,(int)maxTokens);i++){
  if(std::chrono::steady_clock::now()>deadline){result="Tiempo de procesamiento excedido";break;}
  if(llama_decode(ctx,batch)!=0){result=expired(&deadline)?"Tiempo de procesamiento excedido":"Error de inferencia";break;}
  auto token=llama_sampler_sample(sampler,ctx,-1);
  if(llama_vocab_is_eog(vocab,token))break;
  char buf[512];int len=llama_token_to_piece(vocab,token,buf,sizeof(buf),0,true);
  if(len>0)result.append(buf,len);
- if(result.find('\n')!=std::string::npos && result.find_first_not_of(" \r\n")!=std::string::npos)break;
  tokens[0]=token;batch=llama_batch_get_one(tokens.data(),1);
  }
  llama_sampler_free(sampler);llama_free(ctx);
